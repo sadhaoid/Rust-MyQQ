@@ -1,6 +1,4 @@
-use crate::change::change_handle;
-use crate::login::login_handle;
-use crate::send::send_handle;
+use crate::command_handler::{change_handle, login_handle, send_handle};
 use std::collections::HashMap;
 use std::io::Result;
 use std::sync::LazyLock;
