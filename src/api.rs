@@ -1,4 +1,7 @@
-use crate::global::FRIEND_MAP;
+use crate::{
+    global::FRIEND_MAP,
+    operate_map::{delete_friendship, insert_friendship},
+};
 use axum::{
     Router,
     extract::Json,
@@ -6,7 +9,7 @@ use axum::{
     routing::{delete, post},
 };
 use serde::{Deserialize, Serialize};
-use std::collections::*;
+
 use std::fs::write;
 use std::path::Path;
 use tokio::net::TcpListener;
@@ -56,25 +59,4 @@ pub async fn use_api() -> Result<(), Box<dyn std::error::Error>> {
         .route("/friends", delete(delete_friends));
     axum::serve(listener_api_port, router).await?;
     Ok(())
-}
-
-async fn insert_friendship(
-    friends_map: &mut HashMap<u64, HashSet<u64>>,
-    user_id: u64,
-    friend_id: u64,
-) {
-    friends_map
-        .entry(user_id)
-        .or_insert_with(HashSet::new)
-        .insert(friend_id);
-}
-
-async fn delete_friendship(
-    friends_map: &mut HashMap<u64, HashSet<u64>>,
-    user_id: u64,
-    friend_id: u64,
-) {
-    friends_map
-        .get_mut(&user_id)
-        .map(|set| set.remove(&friend_id));
 }

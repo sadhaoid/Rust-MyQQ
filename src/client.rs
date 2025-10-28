@@ -18,7 +18,7 @@ pub async fn start_client(addr: &str) -> Result<(), Box<dyn Error>> {
     println!("Please Login first");
 
     //读控制台，写入流
-    let x = tokio::spawn(async move {
+    let stdin_to_server = tokio::spawn(async move {
         let mut buf_reader = BufReader::new(stdin());
 
         //
@@ -34,7 +34,7 @@ pub async fn start_client(addr: &str) -> Result<(), Box<dyn Error>> {
     });
 
     //读服务端(读stream)，显示在控制台
-    let y = tokio::spawn(async move {
+    let server_to_stdout = tokio::spawn(async move {
         let mut buf_reader = BufReader::new(reader);
         let mut client_output = stdout();
         loop {
@@ -46,13 +46,11 @@ pub async fn start_client(addr: &str) -> Result<(), Box<dyn Error>> {
                         .write_all("Server is closed!\n".as_bytes())
                         .await
                         .unwrap();
-                    client_output.flush().await.unwrap();
                     return;
                 }
 
                 Ok(_) => {
                     client_output.write_all(input.as_bytes()).await.unwrap();
-                    client_output.flush().await.unwrap();
                 }
                 Err(_e) => {
                     return;
@@ -61,7 +59,7 @@ pub async fn start_client(addr: &str) -> Result<(), Box<dyn Error>> {
         }
     });
 
-    y.await.unwrap();
-    x.abort();
+    server_to_stdout.await.unwrap();
+    stdin_to_server.abort();
     Ok(())
 }

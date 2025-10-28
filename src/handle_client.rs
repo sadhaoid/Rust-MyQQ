@@ -1,117 +1,93 @@
-use tokio::io::AsyncWriteExt;
-
-use crate::check::check_friend_list;
-use crate::global::FRIEND_MAP;
+use crate::read_write_client::write_client;
 use crate::server::USER_MAP;
 use crate::users::USERSLIST;
+use crate::util::{check_whether_friend, line_split};
+use tokio::io::AsyncWriteExt;
 
-//pub static CURRENT_ID: LazyLock<Mutex<String>> = LazyLock::new(|| Mutex::new(String::new()));
-//pub static CURRENT_FRIEND_ID: LazyLock<Mutex<String>> = LazyLock::new(|| Mutex::new(String::new()));
+#[derive(Debug)]
+pub enum ChangeResult {
+    Successful(String),
+    UseCorrectCommand,
+    UserNotRegistered,
+    UserNotFriend,
+    UserNotOnline,
+    UnknownError,
+}
+impl ChangeResult {
+    pub fn to_user_message(&self) -> &str {
+        match self {
+            ChangeResult::UseCorrectCommand => "使用change 好友ID即可\n",
+            ChangeResult::UserNotRegistered => "该用户还没有注册\n",
+            ChangeResult::UserNotFriend => "该用户还不是你的好友\n",
+            ChangeResult::UserNotOnline => "该用户还没有登录\n",
+            ChangeResult::UnknownError => "这都有我没有想到的漏洞\n",
+            ChangeResult::Successful(_) => "\n",
+        }
+    }
+}
 
-/**
- *
- */
-pub async fn login_function(line: String) -> String {
-    let line = line.trim().to_uppercase();
-    let line_split: Vec<&str> = line.split_whitespace().collect();
-    if line_split.len() == 2 && line_split.contains(&"LOGIN") && USERSLIST.contains(&line_split[1])
+pub async fn parse_login_id(line_split: Vec<String>) -> String {
+    if line_split.len() == 2
+        && line_split.contains(&"LOGIN".to_string())
+        && USERSLIST.contains(&line_split[1].as_str())
     {
         line_split[1].to_string()
     } else {
-        "Please Input Correct Login Info!\n".to_string()
+        // "请使用login ID登录即可\n".to_string()
+        "".to_string()
     }
 }
 
 // change 的对象有没有上线
 // 做一个好友列表
-pub async fn change_function(line: String, current_id: String) -> String {
-    let line = line.trim().to_uppercase();
-    let line_split: Vec<&str> = line.split_whitespace().collect();
-    let a: Vec<String> = USER_MAP.lock().await.keys().cloned().collect();
-    if line_split.len() == 2
-        && line_split.contains(&"CHANGE")
-        && USERSLIST.contains(&line_split[1])
-        && FRIEND_MAP
-            .lock()
-            .await
-            .get(&current_id.parse::<u64>().unwrap())
-            .unwrap()
-            .contains(&line_split[1].parse::<u64>().unwrap())
-        && a.contains(&line_split[1].to_string())
-    {
-        //*CURRENT_FRIEND_ID.lock().await = line_split[1].to_string();
-        //"Ur Friends Can Chat_client\n".to_string()
-        //println!("second if done");
-        line_split[1].to_string()
-    } else if line_split.len() == 1 && line_split == ["CHECK"] {
-        let mut result = String::new();
-        let list = check_friend_list(current_id).await;
-        for id in list {
-            result = result + &id.to_string() + "\n";
-        }
-        if result == "" {
-            "无好友登录".to_string()
-        } else {
-            result
-        }
-    } else if line_split.len() > 2 {
-        //"不是朋友或是命令错误或者是好友没有登录, 请使用change命令或使用check命令查看已登录好友列表!\n".to_string()
-        // 正则不过： 命令格式不正确，参考[change 好友ID]
-        "命令的长度过长: 请使用change 好友ID即可\n".to_string()
-    } else if line_split.len() == 1 {
-        "命令的长度过短: 请使用change 好友ID即可\n".to_string()
-    } else if line_split.len() == 2 && !line_split.contains(&"CHANGE") {
-        "请使用change关键词选择好友\n".to_string()
-    } else if line_split.len() == 2
-        && line_split.contains(&"CHANGE")
-        && !USERSLIST.contains(&line_split[1])
-    {
-        "该用户还没有注册\n".to_string()
-    } else if line_split.len() == 2
-        && line_split.contains(&"CHANGE")
-        && USERSLIST.contains(&line_split[1])
-        && !FRIEND_MAP
-            .lock()
-            .await
-            .get(&current_id.parse::<u64>().unwrap())
-            .unwrap()
-            .contains(&line_split[1].parse::<u64>().unwrap())
-    {
-        "该用户还不是你的好友\n".to_string()
-    } else if line_split.len() == 2
-        && line_split.contains(&"CHANGE")
-        && USERSLIST.contains(&line_split[1])
-        && FRIEND_MAP
-            .lock()
-            .await
-            .get(&current_id.parse::<u64>().unwrap())
-            .unwrap()
-            .contains(&line_split[1].parse::<u64>().unwrap())
-        && !a.contains(&line_split[1].to_string())
-    {
-        "该用户还没有登录\n".to_string()
-    } else {
-        "这都有我没有想到的漏洞？？？\n".to_string()
+pub async fn validate_chat_target(line_vec: Vec<String>, current_id: &str) -> ChangeResult {
+    let logined_users: Vec<String> = USER_MAP.lock().await.keys().cloned().collect();
+
+    //长度符合
+    if line_vec.len() != 2 {
+        return ChangeResult::UseCorrectCommand;
     }
+    if line_vec[0] != "CHANGE" {
+        return ChangeResult::UseCorrectCommand;
+    }
+    if !USERSLIST.contains(&line_vec[1].as_str()) {
+        return ChangeResult::UserNotRegistered;
+    }
+    let friend_list = check_whether_friend(current_id, line_vec.clone()).await;
+    if !friend_list {
+        return ChangeResult::UserNotFriend;
+    }
+    if !logined_users.contains(&line_vec[1].to_string()) {
+        return ChangeResult::UserNotOnline;
+    }
+    ChangeResult::Successful(line_vec[1].to_string())
 }
 
-pub async fn send_function(line: String, current_friend_id: String, current_id: String) {
-    // println!("clinet: {:?}", line);
-    // println!("{:?}", current_friend_id);
+pub async fn send_msg_to_friend(line: &str, current_friend_id: &str, current_id: &str) {
     let mut map = USER_MAP.lock().await;
-    //println!("{:?}", current_friend_id);
-    //需要判定change的人是否是好友,
-    //还要判断好友是否在线,
-    //客户端退出的时候, 用户也得从map里面清除掉
-    let writer = map.get_mut(&current_friend_id).unwrap();
-    //println!("{:?}", writer);
+    let writer = map.get_mut(current_friend_id).unwrap();
 
     writer
-        .write_all(format!("From {} MSG:{}\n", current_id, &line).as_bytes())
+        .write_all(format!("From {} MSG:{}\n", current_id, line).as_bytes())
         .await
         .unwrap();
     writer.flush().await.unwrap();
 }
 
-// get_writer
-// write_for_id(id, text)
+pub async fn handle_change_command(line: &str, current_id: &str) -> Option<String> {
+    let line_vec: Vec<String> = line_split(&line).await;
+    let change_result = validate_chat_target(line_vec.clone(), current_id).await;
+
+    match change_result {
+        ChangeResult::Successful(friend_id) => {
+            let message = format!("{}{},{}", "已选择", friend_id, "请开始聊天\n");
+            write_client(current_id, &message).await;
+            Some(friend_id)
+        }
+        _ => {
+            let message = change_result.to_user_message();
+            write_client(current_id, message).await;
+            None
+        }
+    }
+}

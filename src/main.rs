@@ -1,15 +1,11 @@
-mod api;
-mod check;
-mod client;
-mod global;
-mod handle_client;
-mod server;
-mod users;
-use crate::client::start_client;
-use crate::global::read_friends;
-use crate::server::start_server;
+use my_qq2::*;
+
+use api::use_api;
 use clap::Parser;
-use config::Config;
+use client::start_client;
+use global::read_friends;
+use server::start_server;
+use util::read_setting;
 
 #[derive(Parser, Debug)]
 struct Cli {
@@ -23,19 +19,15 @@ struct Cli {
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cli = Cli::parse();
-    println!("{:?}", cli);
     if cli.server {
         read_friends().await;
         tokio::spawn(async move {
-            api::use_api().await.unwrap();
+            use_api().await.unwrap();
         });
 
         start_server().await?;
     } else {
-        let settings = Config::builder()
-            .add_source(config::File::with_name(&cli.path))
-            .build()
-            .unwrap();
+        let settings = read_setting(&cli.path).await;
 
         start_client(&settings.get_string("path")?).await.unwrap();
     }
