@@ -1,4 +1,5 @@
 use crate::handle_client::{handle_change_command, send_msg_to_friend};
+use crate::operate_db::store_message_to_db;
 use crate::operate_map::{check_friend, cleanup_user};
 use crate::read_write_client::read_client;
 use crate::util::line_split;
@@ -32,6 +33,8 @@ pub async fn send_handle(
 
                 // 给对方发消息
                 send_msg_to_friend(&line, &current_friend_id, current_id).await;
+                //储存消息进数据库
+                store_message_to_db(&line, &current_friend_id, current_id).await;
             }
             Err(_e) => {
                 cleanup_user(current_id).await;

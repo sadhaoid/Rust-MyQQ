@@ -40,9 +40,9 @@ pub async fn check_friend(current_id: &str) {
 }
 
 pub async fn check_friend_list(current_id: &str) -> Vec<u64> {
-    let trnasfer_unpacked_friend_map = FRIEND_MAP.lock().await;
+    let transfer_unpacked_friend_map = FRIEND_MAP.lock().await;
 
-    let unpacked_friend_map = trnasfer_unpacked_friend_map
+    let unpacked_friend_map = transfer_unpacked_friend_map
         .get(&current_id.parse::<u64>().unwrap())
         .unwrap();
     let user_map: Vec<String> = USER_MAP.lock().await.keys().cloned().collect();

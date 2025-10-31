@@ -1,6 +1,7 @@
 use crate::read_write_client::write_client;
 use crate::server::USER_MAP;
-use crate::users::USERSLIST;
+//use crate::users::USERSLIST;
+use crate::operate_db::read_userlist;
 use crate::util::{check_whether_friend, line_split};
 use tokio::io::AsyncWriteExt;
 
@@ -26,12 +27,16 @@ impl ChangeResult {
     }
 }
 
-pub async fn parse_login_id(line_split: Vec<String>) -> String {
-    if line_split.len() == 2
-        && line_split.contains(&"LOGIN".to_string())
-        && USERSLIST.contains(&line_split[1].as_str())
+pub async fn parse_login_id(line_vec: Vec<String>) -> String {
+    //redis todo
+    let userlist = read_userlist().await;
+    if line_vec.len() == 2
+        && line_vec.contains(&"LOGIN".to_string())
+        && userlist.contains(&crate::models::user_db::Model {
+            user_id: line_vec[1].parse::<i64>().unwrap(),
+        })
     {
-        line_split[1].to_string()
+        line_vec[1].to_string()
     } else {
         // "请使用login ID登录即可\n".to_string()
         "".to_string()
@@ -42,7 +47,7 @@ pub async fn parse_login_id(line_split: Vec<String>) -> String {
 // 做一个好友列表
 pub async fn validate_chat_target(line_vec: Vec<String>, current_id: &str) -> ChangeResult {
     let logined_users: Vec<String> = USER_MAP.lock().await.keys().cloned().collect();
-
+    let userlist = read_userlist().await;
     //长度符合
     if line_vec.len() != 2 {
         return ChangeResult::UseCorrectCommand;
@@ -50,7 +55,9 @@ pub async fn validate_chat_target(line_vec: Vec<String>, current_id: &str) -> Ch
     if line_vec[0] != "CHANGE" {
         return ChangeResult::UseCorrectCommand;
     }
-    if !USERSLIST.contains(&line_vec[1].as_str()) {
+    if !userlist.contains(&crate::models::user_db::Model {
+        user_id: line_vec[1].parse::<i64>().unwrap(),
+    }) {
         return ChangeResult::UserNotRegistered;
     }
     let friend_list = check_whether_friend(current_id, line_vec.clone()).await;
