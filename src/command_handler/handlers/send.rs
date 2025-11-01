@@ -1,6 +1,7 @@
 use crate::handle_client::{handle_change_command, send_msg_to_friend};
 use crate::operate_db::store_message_to_db;
-use crate::operate_map::{check_friend, cleanup_user};
+use crate::operate_map::{check_logined_friend, cleanup_user};
+use crate::operate_redis::logout_user;
 use crate::read_write_client::read_client;
 use crate::util::line_split;
 use tokio::io::BufReader;
@@ -15,6 +16,7 @@ pub async fn send_handle(
         match read_length {
             Ok(0) => {
                 cleanup_user(current_id).await;
+                logout_user(current_id).await;
                 return;
             }
             Ok(_) => {
@@ -22,7 +24,7 @@ pub async fn send_handle(
                 let line_trim = line.trim();
 
                 if line_trim.len() == 5 && line_trim.to_uppercase() == "CHECK" {
-                    check_friend(current_id).await;
+                    check_logined_friend(current_id).await;
                     continue;
                 } else if line_vec.len() == 2 && line_vec.contains(&"CHANGE".to_string()) {
                     if let Some(friend_id) = handle_change_command(&line, current_id).await {
@@ -38,6 +40,7 @@ pub async fn send_handle(
             }
             Err(_e) => {
                 cleanup_user(current_id).await;
+                logout_user(current_id).await;
                 return;
             }
         };

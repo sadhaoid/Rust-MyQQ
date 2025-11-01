@@ -1,4 +1,5 @@
 use crate::handle_client::parse_login_id;
+use crate::operate_redis::write_logined_id_to_redis;
 use crate::read_write_client::read_client;
 use crate::server::USER_MAP;
 use crate::util::line_split;
@@ -32,9 +33,8 @@ pub async fn login_handle(
                 } else {
                     let mut user_map = USER_MAP.lock().await;
                     writer.write_all("登录成功\n".as_bytes()).await.unwrap();
-
                     user_map.insert(login_id.clone(), writer);
-
+                    write_logined_id_to_redis(&login_id).await;
                     println!("user_map: {:?}", user_map);
                     return login_id;
                 }

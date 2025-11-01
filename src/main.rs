@@ -1,10 +1,9 @@
-use my_qq2::*;
+use my_qq2::{operate_redis::flush_redis, *};
 
-// use api::use_api;
+use crate::operate_redis::{write_friendship_to_redis, write_userlist_to_redis};
 use api_db::use_api;
 use clap::Parser;
 use client::start_client;
-use global::read_friends;
 use server::start_server;
 use util::read_setting;
 
@@ -21,7 +20,9 @@ struct Cli {
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cli = Cli::parse();
     if cli.server {
-        read_friends().await;
+        flush_redis().await;
+        write_userlist_to_redis().await;
+        write_friendship_to_redis().await;
         tokio::spawn(async move {
             use_api().await.unwrap();
         });

@@ -1,7 +1,6 @@
 use crate::{
-    global::FRIEND_MAP,
     operate_db::delete_in_friend_db,
-    operate_map::{delete_friendship, insert_friendship},
+    operate_redis::{delete_friendship_to_redis, insert_friendship_to_redis},
 };
 use axum::{
     Router,
@@ -23,20 +22,13 @@ struct AddDeleteFriendsJson {
 async fn add_friends(
     Json(payload): Json<AddDeleteFriendsJson>,
 ) -> Result<Json<String>, StatusCode> {
-    let mut friends_map = FRIEND_MAP.lock().await;
-
     if payload.user_id == payload.friend_id {
         Ok(Json("Cannot add yourself!".to_string()))
     } else {
-        insert_friendship(&mut friends_map, payload.user_id, payload.friend_id).await;
-        insert_friendship(&mut friends_map, payload.friend_id, payload.user_id).await;
+        insert_friendship_to_redis(payload.user_id, payload.friend_id).await;
+        insert_friendship_to_redis(payload.friend_id, payload.user_id).await;
 
-        if exists_in_friend_db(
-            payload.user_id.try_into().unwrap(),
-            payload.friend_id.try_into().unwrap(),
-        )
-        .await
-        {
+        if exists_in_friend_db(payload.user_id as i64, payload.friend_id as i64).await {
             Ok(Json("Add Successful".to_string()))
         } else {
             insert_in_friend_db(
@@ -53,9 +45,8 @@ async fn add_friends(
 async fn delete_friends(
     Json(payload): Json<AddDeleteFriendsJson>,
 ) -> Result<Json<String>, StatusCode> {
-    let mut friends_map = FRIEND_MAP.lock().await;
-    delete_friendship(&mut friends_map, payload.user_id, payload.friend_id).await;
-    delete_friendship(&mut friends_map, payload.friend_id, payload.user_id).await;
+    delete_friendship_to_redis(payload.user_id, payload.friend_id).await;
+    delete_friendship_to_redis(payload.friend_id, payload.user_id).await;
 
     delete_in_friend_db(
         payload.user_id.try_into().unwrap(),
