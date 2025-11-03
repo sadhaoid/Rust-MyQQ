@@ -24,6 +24,13 @@ impl ChangeResult {
     }
 }
 
+/// 解析ID
+///
+/// # Parameters
+/// 用户输入的一行文本信息
+///
+/// # Returns
+/// 是否登录成功的信息
 pub async fn parse_login_id(line_vec: Vec<String>) -> String {
     //redis todo
     if line_vec.len() == 2
@@ -37,8 +44,13 @@ pub async fn parse_login_id(line_vec: Vec<String>) -> String {
     }
 }
 
-// change 的对象有没有上线
-// 做一个好友列表
+/// 选择的聊天对象是否是好友以及是否上线
+///
+/// # Parameters
+/// 用户输入的文本信息以及当前的登录ID
+///
+/// # Returns
+/// 选择结果
 pub async fn validate_chat_target(line_vec: Vec<String>, current_id: &str) -> ChangeResult {
     //长度符合
     if line_vec.len() != 2 {
@@ -64,6 +76,14 @@ pub async fn send_msg_to_friend(line: &str, current_friend_id: &str, current_id:
     write_client(current_friend_id, &message).await;
 }
 
+///处理change关键字命令
+///
+/// # Parameter
+/// - 用户输入的一行文本，直到收到有效的登录指令（格式需符合 `change ID`）。
+/// - 当前用户ID
+///
+/// # Returns
+/// - 好友ID
 pub async fn handle_change_command(line: &str, current_id: &str) -> Option<String> {
     let line_vec: Vec<String> = line_split(&line).await;
     let change_result = validate_chat_target(line_vec.clone(), current_id).await;

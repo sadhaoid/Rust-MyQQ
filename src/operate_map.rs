@@ -2,6 +2,7 @@ use crate::operate_redis::check_online_friends;
 use crate::read_write_client::write_client;
 use crate::server::USER_MAP;
 
+// 检查已登录的好友
 pub async fn check_logined_friend(current_id: &str) {
     let result_string = check_online_friends(current_id).await;
     if result_string.is_empty() {
@@ -12,7 +13,7 @@ pub async fn check_logined_friend(current_id: &str) {
     }
 }
 
-/// doc 啊四方达似懂非懂
+// 清除已登录的用户信息
 pub async fn cleanup_user(user_id: &str) {
     USER_MAP.lock().await.remove(user_id);
     println!("User {} disconnected", user_id);

@@ -10,6 +10,7 @@ struct SettingPath {
     path: Option<String>,
 }
 
+//启动客户端
 pub async fn start_client(addr: &str) -> Result<(), Box<dyn Error>> {
     let stream: TcpStream = TcpStream::connect(&addr).await?;
 

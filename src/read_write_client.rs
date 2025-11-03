@@ -2,6 +2,13 @@ use crate::server::USER_MAP;
 use std::io::Error;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
+/// 读取来自客户端的一行输入
+///
+/// # Parameters
+/// buf_reader 读取器
+///
+/// # Returns
+/// 行数据，数据长度
 pub async fn read_client(
     buf_reader: &mut BufReader<tokio::net::tcp::OwnedReadHalf>,
 ) -> (String, Result<usize, Error>) {

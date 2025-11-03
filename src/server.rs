@@ -11,6 +11,7 @@ pub type Hash = HashMap<String, OwnedWriteHalf>;
 pub static USER_MAP: LazyLock<Mutex<HashMap<String, OwnedWriteHalf>>> =
     LazyLock::new(|| Mutex::new(Hash::new()));
 
+///启动服务端
 pub async fn start_server() -> Result<()> {
     let listener = TcpListener::bind("0.0.0.0:8080").await?;
     println!("Server is Listening the Port");

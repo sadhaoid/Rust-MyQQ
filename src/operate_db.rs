@@ -13,7 +13,7 @@ pub async fn link_data_base() -> DatabaseConnection {
     Database::connect(DATABASE_URL).await.unwrap()
 }
 
-pub async fn insert_in_friend_db(user_id: i64, friend_id: i64) {
+pub async fn save_friends(user_id: i64, friend_id: i64) {
     let db = link_data_base().await;
     Friend::insert_many([
         FriendActiveModel {
@@ -68,7 +68,7 @@ pub async fn read_userlist() -> Vec<crate::models::user_db::Model> {
     User::find().all(&db).await.unwrap()
 }
 
-pub async fn read_friend_db() -> HashMap<u64, HashSet<u64>> {
+pub async fn select_friends() -> HashMap<u64, HashSet<u64>> {
     let db = link_data_base().await;
     let user_and_friend: Vec<(i64, i64)> = Friend::find()
         .select_only()
@@ -87,7 +87,7 @@ pub async fn read_friend_db() -> HashMap<u64, HashSet<u64>> {
     friend_map
 }
 
-pub async fn store_message_to_db(line: &str, current_friend_id: &str, current_id: &str) {
+pub async fn store_message(line: &str, current_friend_id: &str, current_id: &str) {
     let db = link_data_base().await;
     ChatHistory::insert(ChatHistoryActiveModel {
         from_id: Set(current_id.parse::<i64>().unwrap()),

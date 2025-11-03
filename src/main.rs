@@ -30,12 +30,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             use_api().await.unwrap();
         });
 
-        /// 启动服务端
+        // 启动服务端
         start_server().await?;
     } else {
         let settings = read_setting(&cli.path).await;
 
-        /// 启动客户端
+        // 启动客户端
         start_client(&settings.get_string("path")?).await.unwrap();
     }
 
