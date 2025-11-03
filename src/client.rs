@@ -43,7 +43,7 @@ pub async fn start_client(addr: &str) -> Result<(), Box<dyn Error>> {
             match buf_reader.read_line(&mut input).await {
                 Ok(0) => {
                     client_output
-                        .write_all("Server is closed!".as_bytes())
+                        .write_all("Server is closed!\n".as_bytes())
                         .await
                         .unwrap();
                     return;

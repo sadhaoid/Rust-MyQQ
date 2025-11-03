@@ -12,6 +12,7 @@ pub async fn check_logined_friend(current_id: &str) {
     }
 }
 
+/// doc 啊四方达似懂非懂
 pub async fn cleanup_user(user_id: &str) {
     USER_MAP.lock().await.remove(user_id);
     println!("User {} disconnected", user_id);

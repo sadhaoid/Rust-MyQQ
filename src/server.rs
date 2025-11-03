@@ -16,7 +16,7 @@ pub async fn start_server() -> Result<()> {
     println!("Server is Listening the Port");
 
     loop {
-        //初始数据的处理
+        //接受链接并分出读写两端
         let (stream, _addr) = listener.accept().await?;
         let (reader, writer) = stream.into_split();
 

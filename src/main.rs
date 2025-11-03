@@ -20,17 +20,22 @@ struct Cli {
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cli = Cli::parse();
     if cli.server {
+        //初始化redis数据
         flush_redis().await;
         write_userlist_to_redis().await;
         write_friendship_to_redis().await;
+
+        // 异步启动api服务
         tokio::spawn(async move {
             use_api().await.unwrap();
         });
 
+        /// 启动服务端
         start_server().await?;
     } else {
         let settings = read_setting(&cli.path).await;
 
+        /// 启动客户端
         start_client(&settings.get_string("path")?).await.unwrap();
     }
 
